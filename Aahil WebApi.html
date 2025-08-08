@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub API Sample</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: #fff;
+            padding: 20px 30px;
+            border-radius: 8px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+            width: 500px;
+            text-align: center;
+        }
+        input {
+            padding: 10px;
+            width: 80%;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: green;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: darkgreen;
+        }
+        .repo {
+            display: inline-block;
+            background: #e67e22;
+            color: white;
+            padding: 5px 10px;
+            margin: 5px;
+            border-radius: 4px;
+            text-decoration: none;
+        }
+        .repo:hover {
+            background: #d35400;
+        }
+        img {
+            width: 100px;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>API Sample</h2>
+    <form id="githubForm">
+        <input type="text" id="username" placeholder="Github username..." required>
+        <br>
+        <button type="submit">Pull User Data</button>
+    </form>
+    <div id="result"></div>
+</div>
+
+<script>
+    document.getElementById("githubForm").addEventListener("submit", function(e) {
+        e.preventDefault(); // Prevent form from submitting
+
+        let username = document.getElementById("username").value;
+        let resultDiv = document.getElementById("result");
+        resultDiv.innerHTML = "<p>Loading...</p>";
+
+        // First fetch user data
+        let userUrl = `https://api.github.com/users/${username}`;
+        let repoUrl = `https://api.github.com/users/${username}/repos`;
+
+        // AJAX request for user data
+        let xhrUser = new XMLHttpRequest();
+        xhrUser.open("GET", userUrl, true);
+        xhrUser.onload = function() {
+            if (xhrUser.status === 200) {
+                let userData = JSON.parse(xhrUser.responseText);
+
+                // Display user info
+                resultDiv.innerHTML = `
+                    <h3>${userData.name || ''} (@${userData.login})</h3>
+                    <img src="${userData.avatar_url}" alt="Avatar">
+                    <p>Followers: ${userData.followers} - Following: ${userData.following}</p>
+                    <p>Repos: ${userData.public_repos}</p>
+                    <h4>Repos List:</h4>
+                    <div id="repoList"></div>
+                `;
+
+                // Now fetch repos
+                let xhrRepo = new XMLHttpRequest();
+                xhrRepo.open("GET", repoUrl, true);
+                xhrRepo.onload = function() {
+                    if (xhrRepo.status === 200) {
+                        let repos = JSON.parse(xhrRepo.responseText);
+                        let repoListDiv = document.getElementById("repoList");
+
+                        repos.forEach(repo => {
+                            let link = document.createElement("a");
+                            link.href = repo.html_url;
+                            link.textContent = repo.name;
+                            link.className = "repo";
+                            link.target = "_blank";
+                            repoListDiv.appendChild(link);
+                        });
+                    }
+                };
+                xhrRepo.send();
+
+            } else {
+                resultDiv.innerHTML = "<p>User not found!</p>";
+            }
+        };
+        xhrUser.send();
+    });
+</script>
+
+</body>
+</html>
